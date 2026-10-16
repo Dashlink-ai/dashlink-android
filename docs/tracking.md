@@ -1,0 +1,27 @@
+# Tracking
+
+The store 302 is the **click**. SDK JSON resolve is an **outcome on that click** when `click_id` matches, not a second campaign click.
+
+| Event | When | Join |
+|---|---|---|
+| `store_redirect` | Browser path, app missing | Edge mints `click_id`, puts `dl_cid` on Play `referrer` |
+| `deferred_open` | First open, referrer recovered | Same `click_id` |
+| `deferred_miss` | First open, nothing recoverable | First-open only; no join if there was no URL |
+| `app_open` | Installed tap, JSON resolve | New `click_id` |
+
+JSON query the SDK sends:
+
+- `format=json`
+- `platform=android`
+- `deferred=0|1`
+- `match=direct|referrer`
+- `click_id`
+- `sdk=android`
+- `sdk_version` (this library: `1.0.0`)
+- `first_open=0|1`
+
+JSON body includes `click_id`, `is_deferred`, `match_type`, UTMs, `app_url`, `outcome`.
+
+Campaign totals should unique-count by `click_id`. Do not add `deferred_open` to click volume.
+
+This SDK is not SKAdNetwork, Branch, or AppsFlyer. It joins a Dashlink tap to first open. Paid-install attribution still needs an MMP.
