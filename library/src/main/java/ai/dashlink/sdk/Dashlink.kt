@@ -16,13 +16,14 @@ import java.util.concurrent.Executors
  * original tap via `click_id`.
  *
  * ```
+ * Dashlink.configure(this, "dlk_sdk_…")
  * Dashlink.getInstance(this).getDynamicLink(intent)
  *     .addOnSuccessListener { pending ->
  *         pending?.appUrl?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
  *     }
  * ```
  */
-class Dashlink private constructor(context: Context) {
+class Dashlink private constructor(context: Context, private val apiKey: String) {
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -111,7 +112,7 @@ class Dashlink private constructor(context: Context) {
         val lastError: Exception? = null
         repeat(2) { attempt ->
             try {
-                val fields = ResolveClient.fetch(request)
+                val fields = ResolveClient.fetch(request, apiKey)
                 return PendingDynamicLink.fromJson(fields, shortUrl = uri.toString())
             } catch (e: Exception) {
                 if (attempt == 1) throw e
@@ -128,14 +129,40 @@ class Dashlink private constructor(context: Context) {
         const val SDK_VERSION = "1.0.0"
         private const val PREFS = "ai.dashlink.sdk"
         private const val KEY_DEFERRED_CONSUMED = "deferred_consumed"
+        private const val KEY_API_KEY = "api_key"
 
         @Volatile
         private var instance: Dashlink? = null
 
+        /**
+         * Persist a Dynamic Link API key (`dlk_sdk_…`) before [getInstance]
+         * or [getDynamicLink]. REST keys (`dlk_live_`) are rejected.
+         */
+        @JvmStatic
+        fun configure(context: Context, apiKey: String) {
+            val key = normalizeSdkApiKey(apiKey)
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_API_KEY, key)
+                .apply()
+            synchronized(this) {
+                instance = Dashlink(context, key)
+            }
+        }
+
         @JvmStatic
         fun getInstance(context: Context): Dashlink {
-            return instance ?: synchronized(this) {
-                instance ?: Dashlink(context).also { instance = it }
+            instance?.let { return it }
+            synchronized(this) {
+                instance?.let { return it }
+                val stored = context.applicationContext
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getString(KEY_API_KEY, null)
+                    ?: throw DashlinkException(
+                        "Call Dashlink.configure(context, apiKey) before getInstance"
+                    )
+                return Dashlink(context, normalizeSdkApiKey(stored)).also { instance = it }
             }
         }
 

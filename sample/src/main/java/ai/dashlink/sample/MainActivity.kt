@@ -14,7 +14,7 @@ import ai.dashlink.sdk.PendingDynamicLink
  * Acceptance (manual, Play):
  * 1. Uninstall this build.
  * 2. On a device/emulator with Play, tap a staging Dynamic Link
- *    (e.g. https://jn.dshl.in/GQo0e6) so Chrome 302s to Play with referrer.
+ *    (e.g. https://yourbrand.dshl.in/Ab12Cd) so Chrome 302s to Play with referrer.
  * 3. Sideload this debug APK (or install from an internal track).
  * 4. First open must land on [PendingDynamicLink.appUrl] and analytics must
  *    show `deferred_open` for the same `click_id` as the store tap.
@@ -23,7 +23,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        Dashlink.getInstance(this).setDynamicLinkHosts(listOf("jn.dshl.in"))
+        // Replace with a Dynamic Link key from Settings → API Keys (Type: Dynamic Link).
+        Dashlink.configure(this, "dlk_sdk_REPLACE_ME")
+        Dashlink.getInstance(this).setDynamicLinkHosts(listOf("yourbrand.dshl.in"))
         handleIntent(intent)
     }
 
