@@ -7,8 +7,16 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.charset.StandardCharsets
 
+internal fun normalizeSdkApiKey(apiKey: String): String {
+    val trimmed = apiKey.trim()
+    if (!trimmed.startsWith("dlk_sdk_")) {
+        throw DashlinkException("Dashlink.configure requires a Dynamic Link API key (prefix dlk_sdk_)")
+    }
+    return trimmed
+}
+
 internal object ResolveClient {
-    fun fetch(uri: URI): Map<String, String> {
+    fun fetch(uri: URI, apiKey: String): Map<String, String> {
         val url = uri.toURL()
         val conn = (url.openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
@@ -17,6 +25,7 @@ internal object ResolveClient {
             requestMethod = "GET"
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "DashlinkAndroid/${Dashlink.SDK_VERSION}")
+            setRequestProperty("X-API-Key", apiKey)
         }
         try {
             val code = conn.responseCode

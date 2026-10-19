@@ -1,8 +1,9 @@
 # Dashlink Android SDK
 
-Receive App Dynamic Links in an Android app. Routing (opening the installed app from `https://your-domain/abc`) is an OS App Link and does **not** require this SDK. Recovering the original content after a Play Store install **does**.
+Receive App Dynamic Links in an Android app. Routing (opening the installed app from `https://yourbrand.dshl.in/Ab12Cd`) is an OS App Link and does **not** require this SDK. Recovering the original content after a Play Store install **does**.
 
 ```kotlin
+Dashlink.configure(this, "dlk_sdk_…")
 Dashlink.getInstance(this).getDynamicLink(intent)
     .addOnSuccessListener { pending ->
         pending?.appUrl?.let { /* navigate */ }
@@ -32,11 +33,19 @@ Dashlink already hosts `assetlinks.json` on the Dynamic Link domain. The app mus
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="https" android:host="jn.dshl.in" />
+    <data android:scheme="https" android:host="yourbrand.dshl.in" />
 </intent-filter>
 ```
 
 Without this, Chrome never hands the tap to the app — Play opens even if the app is installed. The SDK cannot invent OS intercept.
+
+## API key (required)
+
+JSON resolve that writes tracking requires a **Dynamic Link** API key. REST keys (`dlk_live_`) are rejected.
+
+1. Settings → API Keys → Type **Dynamic Link**.
+2. Copy the `dlk_sdk_…` key once and call `Dashlink.configure` before `getInstance` / `getDynamicLink`.
+3. The SDK sends it as `X-API-Key` (header only). A leaked APK key can hit that org’s resolve URL; it cannot call the dashboard REST API.
 
 ## What the SDK does
 
