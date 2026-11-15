@@ -1,6 +1,6 @@
 # Dashlink Android SDK
 
-Receive App Dynamic Links in an Android app. Routing (opening the installed app from `https://yourbrand.dshl.in/Ab12Cd`) is an OS App Link and does **not** require this SDK. Recovering the original content after a Play Store install **does**.
+Receive App Dynamic Links in an Android app. Routing (opening the installed app from `https://demo.dshl.in/Ab12Cd`) is an OS App Link and does **not** require this SDK. Recovering the original content after a Play Store install **does**.
 
 ```kotlin
 Dashlink.configure(this, "dlk_sdk_…")
@@ -33,7 +33,7 @@ Dashlink already hosts `assetlinks.json` on the Dynamic Link domain. The app mus
     <action android:name="android.intent.action.VIEW" />
     <category android:name="android.intent.category.DEFAULT" />
     <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="https" android:host="yourbrand.dshl.in" />
+    <data android:scheme="https" android:host="demo.dshl.in" />
 </intent-filter>
 ```
 

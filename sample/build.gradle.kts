@@ -1,7 +1,16 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val dashlinkHost = localProps.getProperty("dashlink.host", "demo.dshl.in")
+val dashlinkApiKey = localProps.getProperty("dashlink.apiKey", "dlk_sdk_REPLACE_ME")
 
 android {
     namespace = "ai.dashlink.sample"
@@ -13,6 +22,13 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+        manifestPlaceholders["dashlinkHost"] = dashlinkHost
+        buildConfigField("String", "DASHLINK_HOST", "\"$dashlinkHost\"")
+        buildConfigField("String", "DASHLINK_API_KEY", "\"$dashlinkApiKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

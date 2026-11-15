@@ -20,7 +20,7 @@ Or include the `:library` module from this repository.
 
 ## 3. Declare the Dynamic Link host
 
-App Links are host-wide. Put an `autoVerify` intent-filter on the **Dynamic Link domain** (`yourbrand.dshl.in` — that is `{subdomain}.dshl.in`), not only the marketing site (`example.com`). Dashlink mirrors `assetlinks.json` onto that host; Android still has to claim it.
+App Links are host-wide. Put an `autoVerify` intent-filter on the **Dynamic Link domain** (`demo.dshl.in` — that is `{subdomain}.dshl.in`), not only the marketing site (`example.com`). Dashlink mirrors `assetlinks.json` onto that host; Android still has to claim it.
 
 Reinstall the app after adding the filter so verification runs again.
 
@@ -34,7 +34,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Dashlink.configure(this, "dlk_sdk_…")
         Dashlink.getInstance(this)
-            .setDynamicLinkHosts(listOf("yourbrand.dshl.in"))
+            .setDynamicLinkHosts(listOf("demo.dshl.in"))
         handle(intent)
     }
 
@@ -58,7 +58,7 @@ Optional: `setDynamicLinkHosts` restricts which https URLs the SDK treats as Das
 
 ## 5. Decide whether you need the SDK
 
-- **Routing only** (app already installed, host declared): the OS delivers `https://yourbrand.dshl.in/Ab12Cd`. You can parse it yourself or call `GET /Ab12Cd?format=json&platform=android` with `X-API-Key: dlk_sdk_…`.
+- **Routing only** (app already installed, host declared): the OS delivers `https://demo.dshl.in/Ab12Cd`. You can parse it yourself or call `GET /Ab12Cd?format=json&platform=android` with `X-API-Key: dlk_sdk_…`.
 - **Deferred + joinable tracking**: keep the SDK. First open after Play install reads the referrer, navigates to `app_url`, and publishes `deferred_open` with the same `click_id` as the store tap.
 
 Without the SDK, a fresh install opens on the home screen and the store tap cannot be joined to first open.
