@@ -19,7 +19,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="yourbrand.dshl.in" />
+                <data android:scheme="https" android:host="${dashlinkHost}" />
             </intent-filter>
         </activity>
     </application>

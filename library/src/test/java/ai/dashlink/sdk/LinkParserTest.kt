@@ -11,25 +11,25 @@ import java.net.URI
 class LinkParserTest {
     @Test
     fun clickIdFromDlCid() {
-        val uri = URI("https://yourbrand.dshl.in/Ab12Cd?dl_cid=cid-join-1")
+        val uri = URI("https://demo.dshl.in/Ab12Cd?dl_cid=cid-join-1")
         assertEquals("cid-join-1", LinkParser.clickIdFrom(uri))
     }
 
     @Test
     fun referrerDecodesUrlencodedShortUrl() {
-        val encoded = "https%3A%2F%2Fyourbrand.dshl.in%2FAb12Cd%3Fdl_cid%3Dabc123"
+        val encoded = "https%3A%2F%2Fdemo.dshl.in%2FAb12Cd%3Fdl_cid%3Dabc123"
         val uri = LinkParser.referrerToUri(encoded)
         assertNotNull(uri)
-        assertEquals("yourbrand.dshl.in", uri!!.host)
+        assertEquals("demo.dshl.in", uri!!.host)
         assertEquals("/Ab12Cd", uri.path)
         assertEquals("abc123", LinkParser.clickIdFrom(uri))
     }
 
     @Test
     fun referrerExtractsHttpsFromWrappedPlayPayload() {
-        val wrapped = "utm_source=google-play&utm_medium=organic&https://yourbrand.dshl.in/Ab12Cd?dl_cid=z9"
+        val wrapped = "utm_source=google-play&utm_medium=organic&https://demo.dshl.in/Ab12Cd?dl_cid=z9"
         val uri = LinkParser.referrerToUri(wrapped)
-        assertEquals("yourbrand.dshl.in", uri!!.host)
+        assertEquals("demo.dshl.in", uri!!.host)
         assertEquals("z9", LinkParser.clickIdFrom(uri))
     }
 
@@ -41,20 +41,20 @@ class LinkParserTest {
 
     @Test
     fun isDynamicLinkRejectsWellKnown() {
-        val uri = URI("https://yourbrand.dshl.in/.well-known/assetlinks.json")
-        assertFalse(LinkParser.isDynamicLink(uri, setOf("yourbrand.dshl.in")))
+        val uri = URI("https://demo.dshl.in/.well-known/assetlinks.json")
+        assertFalse(LinkParser.isDynamicLink(uri, setOf("demo.dshl.in")))
     }
 
     @Test
     fun isDynamicLinkAcceptsBackHalf() {
-        val uri = URI("https://yourbrand.dshl.in/Ab12Cd")
-        assertTrue(LinkParser.isDynamicLink(uri, setOf("yourbrand.dshl.in")))
+        val uri = URI("https://demo.dshl.in/Ab12Cd")
+        assertTrue(LinkParser.isDynamicLink(uri, setOf("demo.dshl.in")))
         assertFalse(LinkParser.isDynamicLink(uri, setOf("other.dshl.in")))
     }
 
     @Test
     fun withResolveQueryAddsDeferredContract() {
-        val uri = URI("https://yourbrand.dshl.in/Ab12Cd?dl_cid=cid-1")
+        val uri = URI("https://demo.dshl.in/Ab12Cd?dl_cid=cid-1")
         val out = LinkParser.withResolveQuery(
             uri, "android", true, "referrer", "cid-1", "1.0.0", true,
         )
@@ -80,7 +80,7 @@ class LinkParserTest {
                 "outcome" to "deferred_open",
                 "utm_source" to "sms",
             ),
-            shortUrl = "https://yourbrand.dshl.in/Ab12Cd",
+            shortUrl = "https://demo.dshl.in/Ab12Cd",
         )
         assertEquals("example://article/1", pending.appUrl)
         assertTrue(pending.isDeferred)
