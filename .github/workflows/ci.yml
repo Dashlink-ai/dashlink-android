@@ -14,7 +14,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
+      # v3 still installs the removed SDK "tools" package, so sdkmanager exits 1.
+      # v4 (v4.0.2+) defaults to platform-tools and skips "tools".
+      - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
