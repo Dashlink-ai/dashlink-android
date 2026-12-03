@@ -16,7 +16,7 @@ Dashlink.configure(this, "dlk_sdk_…")
 
 ```kotlin
 maven { url = uri("https://jitpack.io") }
-implementation("com.github.Dashlink-ai:dashlink-android:library:1.0.0")
+implementation("com.github.Dashlink-ai:dashlink-android:1.0.0")
 ```
 
 **Maven Central** (after publish):

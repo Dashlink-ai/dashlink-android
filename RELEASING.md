@@ -26,7 +26,7 @@ Consumer dependency (use the **library** artifact for this multi-module repo):
 
 ```kotlin
 maven { url = uri("https://jitpack.io") }
-implementation("com.github.Dashlink-ai:dashlink-android:library:1.0.x")
+implementation("com.github.Dashlink-ai:dashlink-android:1.0.x")
 ```
 
 If the single-artifact coordinate works for your tag, `com.github.Dashlink-ai:dashlink-android:1.0.x` may also resolve — confirm on [jitpack.io](https://jitpack.io/#Dashlink-ai/dashlink-android).
