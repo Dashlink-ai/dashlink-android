@@ -31,7 +31,7 @@ implementation("com.github.Dashlink-ai:dashlink-android:1.0.x")
 
 If the single-artifact coordinate works for your tag, `com.github.Dashlink-ai:dashlink-android:1.0.x` may also resolve — confirm on [jitpack.io](https://jitpack.io/#Dashlink-ai/dashlink-android).
 
-After pushing a tag, open JitPack and trigger a build for that tag if needed.
+After pushing a tag, open [jitpack.io](https://jitpack.io/#Dashlink-ai/dashlink-android) and trigger a build for that tag if needed. If an older failed build is cached for `1.0.0`, use **Get it** with `?refresh=true` or rebuild from the tag’s commit on JitPack.
 
 ## Maven Central
 
