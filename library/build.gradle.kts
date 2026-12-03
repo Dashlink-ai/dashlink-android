@@ -48,9 +48,7 @@ dependencies {
 
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
-    if (project.hasProperty("signingInMemoryKey")) {
-        signAllPublications()
-    }
+    signAllPublicationsIf { project.hasProperty("signingInMemoryKey") }
 
     pom {
         name.set(project.findProperty("POM_NAME") as String?)
