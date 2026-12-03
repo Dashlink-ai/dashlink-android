@@ -37,6 +37,8 @@ After pushing a tag, open [jitpack.io](https://jitpack.io/#Dashlink-ai/dashlink-
 
 ### One-time org setup
 
+Step-by-step: [`docs/maven-central-setup.md`](docs/maven-central-setup.md).
+
 - Register namespace **`ai.dashlink`** on [Sonatype Central](https://central.sonatype.com).
 - Create a GPG key for release signing; upload the public key.
 - Add GitHub repository secrets:
