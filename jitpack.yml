@@ -3,4 +3,4 @@ jdk:
 before_install:
   - chmod +x gradlew
 install:
-  - ./gradlew :library:publishAllPublicationsToMavenLocal jitpackInstall --stacktrace -x test -x lint
+  - ./gradlew jitpackInstall --stacktrace -x test -x lint

@@ -17,8 +17,12 @@ tasks.register("jitpackInstall") {
         val libsDir = layout.projectDirectory.dir("libs").asFile
         libsDir.mkdirs()
         val version = project.findProperty("SDK_VERSION").toString()
-        aar.copyTo(libsDir.resolve("dashlink-android-$version.aar"), overwrite = true)
-        libsDir.resolve("dashlink-android-$version.pom").writeText(
+        val groupPath = "com/github/Dashlink-ai/dashlink-android/$version"
+        val mavenDir = layout.buildDirectory.dir("repo/$groupPath").get().asFile
+        mavenDir.mkdirs()
+        val aarName = "dashlink-android-$version.aar"
+        aar.copyTo(mavenDir.resolve(aarName), overwrite = true)
+        mavenDir.resolve("dashlink-android-$version.pom").writeText(
             """
             <?xml version="1.0" encoding="UTF-8"?>
             <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
@@ -32,5 +36,8 @@ tasks.register("jitpackInstall") {
             </project>
             """.trimIndent(),
         )
+        // JitPack also scans root libs/.
+        libsDir.mkdirs()
+        aar.copyTo(libsDir.resolve(aarName), overwrite = true)
     }
 }
