@@ -35,12 +35,6 @@ android {
         unitTests.isReturnDefaultValues = true
     }
 
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
-    }
-
     lint {
         abortOnError = true
         warningsAsErrors = false
