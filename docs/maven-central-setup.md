@@ -50,7 +50,9 @@ gpg --keyserver keys.openpgp.org --send-keys YOUR_KEY_ID
 
 GitHub secrets:
 
-- `SIGNING_KEY_ID` — long key id (e.g. `ABCD1234`)
+- `SIGNING_KEY_ID` — short key id (e.g. `0x63BA1CA1` or `63BA1CA1`; not the full fingerprint)
+
+When triggering **Actions → Maven Central**, run `gh auth switch -u engineering-dashlink` first so the workflow is not attributed to a personal GitHub account.
 - `SIGNING_PASSWORD` — passphrase
 - `SIGNING_KEY` — full armored **private** key block
 

@@ -2,6 +2,17 @@
 
 Checklist for maintainers. Use the **engineering-dashlink** Git identity on release commits.
 
+### GitHub account (public attribution)
+
+Tags, pushes, and **Actions → Run workflow** are attributed to the **GitHub user** that performed the push or dispatch—not the commit author name. On public org repos, use only **`engineering-dashlink`**:
+
+```bash
+gh auth switch -h github.com -u engineering-dashlink
+gh auth setup-git -h github.com
+```
+
+Then push tags and run **Maven Central** workflow dispatch from that session. Personal accounts should not push to `Dashlink-ai/*` or trigger org workflows.
+
 ## Before every release
 
 1. Bump `SDK_VERSION` and `VERSION_NAME` in [`gradle.properties`](gradle.properties), README install pins, and [`CHANGELOG.md`](CHANGELOG.md).
