@@ -14,7 +14,6 @@ android {
 
     defaultConfig {
         minSdk = 21
-        versionName = sdkVersion
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "SDK_VERSION", "\"$sdkVersion\"")
     }
