@@ -106,7 +106,7 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             deferred = deferred,
             match = match,
             clickId = clickId,
-            sdkVersion = SDK_VERSION,
+            sdkVersion = BuildConfig.SDK_VERSION,
             firstOpen = firstOpen,
         )
         val lastError: Exception? = null
@@ -126,7 +126,11 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
     }
 
     companion object {
-        const val SDK_VERSION = "1.0.0"
+        /** Published SDK version (from [BuildConfig.SDK_VERSION]). */
+        @JvmStatic
+        val SDK_VERSION: String
+            get() = BuildConfig.SDK_VERSION
+
         private const val PREFS = "ai.dashlink.sdk"
         private const val KEY_DEFERRED_CONSUMED = "deferred_consumed"
         private const val KEY_API_KEY = "api_key"

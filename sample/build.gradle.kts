@@ -9,6 +9,7 @@ val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
+val sdkVersion: String = (findProperty("SDK_VERSION") as String?) ?: "1.0.0"
 val dashlinkHost = localProps.getProperty("dashlink.host", "demo.dshl.in")
 val dashlinkApiKey = localProps.getProperty("dashlink.apiKey", "dlk_sdk_REPLACE_ME")
 
@@ -21,7 +22,7 @@ android {
         minSdk = 21
         targetSdk = 34
         versionCode = 1
-        versionName = "1.0.0"
+        versionName = sdkVersion
         manifestPlaceholders["dashlinkHost"] = dashlinkHost
         buildConfigField("String", "DASHLINK_HOST", "\"$dashlinkHost\"")
         buildConfigField("String", "DASHLINK_API_KEY", "\"$dashlinkApiKey\"")
@@ -37,6 +38,7 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        allWarningsAsErrors = true
     }
 }
 
