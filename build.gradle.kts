@@ -14,7 +14,7 @@ tasks.register("jitpackInstall") {
         val aarDir = layout.projectDirectory.dir("library/build/outputs/aar").asFile
         val aar = aarDir.listFiles()?.firstOrNull { it.name.endsWith("-release.aar") }
             ?: error("No release AAR under library/build/outputs/aar")
-        val libsDir = layout.buildDirectory.dir("libs").get().asFile
+        val libsDir = layout.projectDirectory.dir("libs").asFile
         libsDir.mkdirs()
         aar.copyTo(libsDir.resolve("dashlink-android-${project.findProperty("SDK_VERSION")}.aar"), overwrite = true)
     }
