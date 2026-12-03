@@ -36,6 +36,13 @@ tasks.register("jitpackInstall") {
             </project>
             """.trimIndent(),
         )
+        // JitPack expects Maven Local layout (~/.m2/repository/...).
+        val m2Dir = File(System.getProperty("user.home"), ".m2/repository/$groupPath")
+        m2Dir.mkdirs()
+        aar.copyTo(File(m2Dir, aarName), overwrite = true)
+        File(m2Dir, "dashlink-android-$version.pom").writeText(
+            mavenDir.resolve("dashlink-android-$version.pom").readText(),
+        )
         // JitPack also scans root libs/.
         libsDir.mkdirs()
         aar.copyTo(libsDir.resolve(aarName), overwrite = true)
