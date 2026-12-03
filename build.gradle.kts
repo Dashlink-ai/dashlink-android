@@ -16,6 +16,21 @@ tasks.register("jitpackInstall") {
             ?: error("No release AAR under library/build/outputs/aar")
         val libsDir = layout.projectDirectory.dir("libs").asFile
         libsDir.mkdirs()
-        aar.copyTo(libsDir.resolve("dashlink-android-${project.findProperty("SDK_VERSION")}.aar"), overwrite = true)
+        val version = project.findProperty("SDK_VERSION").toString()
+        aar.copyTo(libsDir.resolve("dashlink-android-$version.aar"), overwrite = true)
+        libsDir.resolve("dashlink-android-$version.pom").writeText(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+                xmlns="http://maven.apache.org/POM/4.0.0"
+                xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <modelVersion>4.0.0</modelVersion>
+              <groupId>com.github.Dashlink-ai</groupId>
+              <artifactId>dashlink-android</artifactId>
+              <version>$version</version>
+              <packaging>aar</packaging>
+            </project>
+            """.trimIndent(),
+        )
     }
 }
