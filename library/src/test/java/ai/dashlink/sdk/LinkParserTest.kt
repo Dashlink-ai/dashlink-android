@@ -56,7 +56,7 @@ class LinkParserTest {
     fun withResolveQueryAddsDeferredContract() {
         val uri = URI("https://demo.dshl.in/Ab12Cd?dl_cid=cid-1")
         val out = LinkParser.withResolveQuery(
-            uri, "android", true, "referrer", "cid-1", "1.0.0", true,
+            uri, "android", true, "referrer", "cid-1", "1.0.2", true,
         )
         val q = out.rawQuery
         assertTrue(q.contains("format=json"))
@@ -65,7 +65,7 @@ class LinkParserTest {
         assertTrue(q.contains("click_id=cid-1"))
         assertTrue(q.contains("first_open=1"))
         assertTrue(q.contains("sdk=android"))
-        assertTrue(q.contains("sdk_version=1.0.0"))
+        assertTrue(q.contains("sdk_version=1.0.2"))
     }
 
     @Test

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.0.2
+
+- Align release tag with [dashlink-ios](https://github.com/Dashlink-ai/dashlink-ios) **1.0.2** for JitPack/Maven install pins.
+
 ## 1.0.0
 
 - **Breaking:** `Dashlink.configure(context, apiKey)` is required before `getInstance` / `getDynamicLink`. Use a Dynamic Link key (`dlk_sdk_…`). REST keys are rejected. JSON resolve sends `X-API-Key`.
