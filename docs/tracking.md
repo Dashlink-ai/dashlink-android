@@ -6,7 +6,7 @@ The store 302 is the **click**. SDK JSON resolve is an **outcome on that click**
 |---|---|---|
 | `store_redirect` | Browser path, app missing | Edge mints `click_id`, puts `dl_cid` on Play `referrer` |
 | `deferred_open` | First open, referrer recovered | Same `click_id` |
-| `deferred_miss` | First open, nothing recoverable | First-open only; no join if there was no URL |
+| `deferred_miss` | First open, no Dashlink short URL in the referrer | One `POST /_dl/deferred-miss` per install (`reason=no_referrer`); no `click_id`, so no join |
 | `app_open` | Installed tap, JSON resolve | New `click_id` |
 
 JSON query the SDK sends:
@@ -17,8 +17,10 @@ JSON query the SDK sends:
 - `match=direct|referrer`
 - `click_id`
 - `sdk=android`
-- `sdk_version` (this library: `1.0.2`)
+- `sdk_version` (this library: `1.0.3`)
 - `first_open=0|1`
+
+Miss report (once per install, fire-and-forget, no body): `POST https://{first Dynamic Link host, else dshl.in}/_dl/deferred-miss?platform=android&reason=no_referrer&sdk=android&sdk_version=1.0.3` with `X-API-Key`. No `click_id` and no device identifiers.
 
 JSON resolve sends `X-API-Key` (the Dynamic Link key). Outcomes publish only when that key’s organization matches the shortlink. Replay of the same `click_id` still returns `app_url` but does not publish a second `deferred_open`.
 

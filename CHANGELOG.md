@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.0.3
+
+- Report deferred misses: on the first open after install, when the Install Referrer holds no Dashlink short URL, the SDK sends one `POST https://{first Dynamic Link host, else dshl.in}/_dl/deferred-miss?platform=android&reason=no_referrer&sdk=android&sdk_version=1.0.3` with `X-API-Key` (no body, no `click_id`, no device identifiers) so `deferred_miss` is recorded. Fire-and-forget, at most once per install, never when the app was opened by a link or after a successful recovery. `getDynamicLink` still returns `null`.
+- Docs and the `getDynamicLink` KDoc now describe miss reporting.
+
 ## 1.0.2
 
 - Align release tag with [dashlink-ios](https://github.com/Dashlink-ai/dashlink-ios) **1.0.2** for JitPack/Maven install pins.
