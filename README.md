@@ -54,7 +54,7 @@ maven { url = uri("https://jitpack.io") }
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.Dashlink-ai:dashlink-android:1.0.2")
+    implementation("com.github.Dashlink-ai:dashlink-android:1.0.3")
 }
 ```
 
@@ -66,7 +66,7 @@ When published:
 
 ```kotlin
 dependencies {
-    implementation("ai.dashlink:dashlink-android:1.0.2")
+    implementation("ai.dashlink:dashlink-android:1.0.3")
 }
 ```
 
@@ -129,6 +129,7 @@ Reinstall the app after changing intent filters so verification runs again.
 |----------|--------------|-------------|
 | App installed, user taps Dynamic Link | OS App Link → `getDynamicLink` → in-app `appUrl` (`app_open`) | Resolve uses `click_id` |
 | App not installed → Play Store → **first open** | Play Install Referrer → deferred JSON resolve | **`click_id` matches store tap** (`deferred_open`) |
+| First open, no Dashlink short URL in the referrer | `getDynamicLink` returns `null` | One miss report per install (`deferred_miss`, no `click_id`) |
 | Later launches | Deferred is not re-run | — |
 
 Routing when the app is installed is primarily **App Links + intent filters**; the SDK adds JSON resolve, navigation to `app_url`, and measurement.
@@ -137,6 +138,7 @@ Routing when the app is installed is primarily **App Links + intent filters**; t
 |---|---|
 | Installed tap (App Link intent) | JSON-resolves the short URL (`deferred=0`, `match=direct`), returns `app_url`, analytics `app_open`. |
 | First open after Play install | Reads Play Install Referrer, JSON-resolves (`deferred=1`, `match=referrer`), navigates, analytics `deferred_open` **joined to that `click_id`**. |
+| First open, no Dashlink short URL in the referrer | Returns `null` and sends one `POST /_dl/deferred-miss` (`reason=no_referrer`, no body, no `click_id`, no device identifiers) so the dashboard counts `deferred_miss`. Not sent when the app was opened by a link. |
 | Later launches | Deferred is not re-run. |
 
 See [Deferred deep linking](docs/deferred-deep-linking.md) and [Tracking](docs/tracking.md).

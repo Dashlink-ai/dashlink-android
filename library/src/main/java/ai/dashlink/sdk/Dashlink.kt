@@ -13,7 +13,8 @@ import java.util.concurrent.Executors
  * Routing (App Links) does not require this library. Deferred recovery after a
  * Play Store install does: [getDynamicLink] reads Play Install Referrer on
  * first open, JSON-resolves the pending short URL, and joins that open to the
- * original tap via `click_id`.
+ * original tap via `click_id`. When the referrer holds no Dashlink short URL,
+ * the first open reports one `deferred_miss` instead.
  *
  * ```
  * Dashlink.configure(this, "dlk_sdk_…")
@@ -31,8 +32,22 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         Thread(r, "dashlink-sdk").apply { isDaemon = true }
     }
 
+    private val missIo = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "dashlink-sdk-miss").apply { isDaemon = true }
+    }
+
     @Volatile
     private var hosts: Set<String> = emptySet()
+
+    private val recovery = DeferredRecovery(
+        store = object : DeferredRecovery.FlagStore {
+            override fun isConsumed(): Boolean = prefs.getBoolean(KEY_DEFERRED_CONSUMED, false)
+            override fun markConsumed() = markDeferredConsumed()
+        },
+        readReferrer = { PlayReferrer.readOnce(appContext) },
+        resolveRemote = { uri, deferred, match, firstOpen -> resolveRemote(uri, deferred, match, firstOpen) },
+        reportMiss = { reason -> reportMiss(reason) },
+    )
 
     fun setDynamicLinkHosts(hosts: Collection<String>): Dashlink {
         this.hosts = hosts.map { it.lowercase() }.toSet()
@@ -44,9 +59,14 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
      * Install Referrer on first open.
      *
      * If [intent] already carries a Dashlink https URL, that wins and deferred
-     * recovery is skipped. Null [PendingDynamicLink] means nothing to navigate
-     * (first open with an empty referrer reports `deferred_miss` when a short
-     * URL was still recoverable as a host-only miss is not joinable).
+     * recovery is skipped. Null [PendingDynamicLink] means nothing to navigate.
+     *
+     * On the first open after install, if the Install Referrer holds no
+     * Dashlink short URL, the SDK sends exactly one `deferred_miss` report
+     * (`POST https://<first Dynamic Link host, else dshl.in>/_dl/deferred-miss`
+     * with `reason=no_referrer`; no click id, no device identifiers) and still
+     * returns null. It is never sent on later opens, when the app was opened by
+     * a link, or after a successful recovery.
      */
     fun getDynamicLink(intent: Intent?): DashlinkTask<PendingDynamicLink?> {
         val task = DashlinkTask<PendingDynamicLink?>()
@@ -60,37 +80,18 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         return task
     }
 
-    private fun resolve(intent: Intent?): PendingDynamicLink? {
-        val incoming = intent?.data?.toString()?.let { LinkParser.parseUri(it) }
-        if (incoming != null && LinkParser.isDynamicLink(incoming, hosts)) {
-            return resolveRemote(
-                incoming,
-                deferred = false,
-                match = "direct",
-                firstOpen = false,
-            )
-        }
+    private fun resolve(intent: Intent?): PendingDynamicLink? =
+        recovery.resolve(intent?.data?.toString(), hosts)
 
-        if (prefs.getBoolean(KEY_DEFERRED_CONSUMED, false)) {
-            return null
+    /** Fire-and-forget: never blocks or fails [getDynamicLink]. */
+    private fun reportMiss(reason: String) {
+        val uri = MissReporter.missUri(hosts, reason, BuildConfig.SDK_VERSION)
+        missIo.execute {
+            try {
+                MissReporter.send(uri, apiKey)
+            } catch (_: Exception) {
+            }
         }
-
-        val referrer = PlayReferrer.readOnce(appContext)
-        val fromReferrer = LinkParser.referrerToUri(referrer)
-        if (fromReferrer != null && LinkParser.isDynamicLink(fromReferrer, hosts)) {
-            val pending = resolveRemote(
-                fromReferrer,
-                deferred = true,
-                match = "referrer",
-                firstOpen = true,
-            )
-            markDeferredConsumed()
-            return pending
-        }
-
-        // First open, nothing recoverable. Mark consumed so we never re-fire.
-        markDeferredConsumed()
-        return null
     }
 
     private fun resolveRemote(
