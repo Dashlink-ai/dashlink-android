@@ -34,7 +34,7 @@ class FirstOpenSignalsTest {
     }
 
     @Test
-    fun sendsAcceptLanguageAndWholeSecondsInstallAgeOnFirstOpenWithClickId() {
+    fun sendsAcceptLanguageAndWholeMillisecondsInstallAgeOnFirstOpenWithClickId() {
         val headers = FirstOpenSignals.buildHeaders(
             firstOpen = true,
             clickId = "cid-123",
@@ -46,7 +46,7 @@ class FirstOpenSignalsTest {
         assertEquals(
             mapOf(
                 FirstOpenSignals.HEADER_ACCEPT_LANGUAGE to "en",
-                FirstOpenSignals.HEADER_INSTALL_AGE to "45",
+                FirstOpenSignals.HEADER_INSTALL_AGE to "45999",
             ),
             headers,
         )

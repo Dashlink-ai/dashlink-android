@@ -176,4 +176,53 @@ class PendingDynamicLinkTest {
         assertEquals("val1", fromMap.deepLinkValue)
         assertTrue(fromMap.params.isEmpty())
     }
+
+    @Test
+    fun legacy11ArgConstructorExistsForJavaBinaryCompatibility() {
+        val ctor = PendingDynamicLink::class.java.getDeclaredConstructor(
+            String::class.java,
+            String::class.java,
+            String::class.java,
+            String::class.java,
+            Boolean::class.javaPrimitiveType,
+            String::class.java,
+            String::class.java,
+            String::class.java,
+            String::class.java,
+            String::class.java,
+            String::class.java,
+        )
+        assertTrue(java.lang.reflect.Modifier.isPublic(ctor.modifiers))
+        // DeprecationLevel.HIDDEN marks the bridge ACC_SYNTHETIC; precompiled 1.0.x Java
+        // bytecode still links to it (verified by running a javac-compiled 1.0.x caller).
+        val pending = ctor.newInstance(
+            "myapp://legacy",
+            "https://example.com/legacy",
+            "https://example.com/fallback",
+            "cid-legacy",
+            true,
+            "referrer",
+            "deferred_open",
+            "sms",
+            "paid",
+            "launch",
+            "https://demo.dshl.in/Legacy",
+        )
+        assertEquals("myapp://legacy", pending.appUrl)
+        assertEquals("https://example.com/legacy", pending.destinationUrl)
+        assertEquals("https://example.com/fallback", pending.fallbackUrl)
+        assertEquals("cid-legacy", pending.clickId)
+        assertTrue(pending.isDeferred)
+        assertEquals("referrer", pending.matchType)
+        assertEquals("deferred_open", pending.outcome)
+        assertEquals("sms", pending.utmSource)
+        assertEquals("paid", pending.utmMedium)
+        assertEquals("launch", pending.utmCampaign)
+        assertEquals("https://demo.dshl.in/Legacy", pending.shortUrl)
+        assertNull(pending.utmTerm)
+        assertFalse(pending.isFirstOpen)
+        assertNull(pending.deepLinkValue)
+        assertTrue(pending.params.isEmpty())
+        assertNull(pending.matchConfidence)
+    }
 }

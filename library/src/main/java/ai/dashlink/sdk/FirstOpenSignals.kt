@@ -69,7 +69,7 @@ internal object FirstOpenSignals {
 
         val headers = linkedMapOf<String, String>()
         normalizeLanguageTag(languageTag)?.let { headers[HEADER_ACCEPT_LANGUAGE] = it }
-        headers[HEADER_INSTALL_AGE] = (elapsedSinceInstallMs / 1000L).toString()
+        headers[HEADER_INSTALL_AGE] = elapsedSinceInstallMs.toString()
         return headers
     }
 

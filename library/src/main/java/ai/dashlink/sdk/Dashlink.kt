@@ -252,6 +252,13 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
          * Defaults to `true` and is persisted locally. Call before the first
          * [getDynamicLink] so the first-open resolve omits `Accept-Language`
          * and `X-DL-Install-Age` when set to `false`.
+         *
+         * If called before any [Dashlink] instance is initialized (before
+         * [configure] or [getInstance]), the value is held as an in-memory
+         * override and persisted when the instance is next initialized; it is
+         * lost if the process dies before that. Use
+         * [setProbabilisticMatchingEnabled] with a `Context` to persist
+         * immediately before initialization.
          */
         @JvmStatic
         fun setProbabilisticMatchingEnabled(enabled: Boolean) {

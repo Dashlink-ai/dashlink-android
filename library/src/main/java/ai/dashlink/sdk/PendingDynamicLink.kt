@@ -28,6 +28,37 @@ data class PendingDynamicLink(
     val params: Map<String, String> = emptyMap(),
     val matchConfidence: Float? = null,
 ) {
+    /**
+     * Binary-compatible 11-parameter constructor matching SDK 1.0.x, so Java
+     * callers compiled against 1.0.x keep linking. New fields take their defaults.
+     */
+    @Deprecated(level = DeprecationLevel.HIDDEN, message = "Binary compatibility for 1.0.x Java callers")
+    constructor(
+        appUrl: String,
+        destinationUrl: String?,
+        fallbackUrl: String?,
+        clickId: String?,
+        isDeferred: Boolean,
+        matchType: String?,
+        outcome: String?,
+        utmSource: String?,
+        utmMedium: String?,
+        utmCampaign: String?,
+        shortUrl: String?,
+    ) : this(
+        appUrl = appUrl,
+        destinationUrl = destinationUrl,
+        fallbackUrl = fallbackUrl,
+        clickId = clickId,
+        isDeferred = isDeferred,
+        matchType = matchType,
+        outcome = outcome,
+        utmSource = utmSource,
+        utmMedium = utmMedium,
+        utmCampaign = utmCampaign,
+        shortUrl = shortUrl,
+    )
+
     internal fun toJsonObject(): JSONObject {
         val json = JSONObject()
         json.put("app_url", appUrl)
