@@ -16,7 +16,11 @@ internal fun normalizeSdkApiKey(apiKey: String): String {
 }
 
 internal object ResolveClient {
-    fun fetch(uri: URI, apiKey: String): Map<String, String> {
+    fun fetch(
+        uri: URI,
+        apiKey: String,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): JSONObject {
         val url = uri.toURL()
         val conn = (url.openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
@@ -26,6 +30,9 @@ internal object ResolveClient {
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "DashlinkAndroid/${Dashlink.SDK_VERSION}")
             setRequestProperty("X-API-Key", apiKey)
+            extraHeaders.forEach { (name, value) ->
+                setRequestProperty(name, value)
+            }
         }
         try {
             val code = conn.responseCode
@@ -36,21 +43,13 @@ internal object ResolveClient {
             if (code !in 200..299) {
                 throw DashlinkException("JSON resolve failed HTTP $code: ${body.take(200)}")
             }
-            return parseObject(body)
+            return parseJson(body)
         } finally {
             conn.disconnect()
         }
     }
 
-    internal fun parseObject(body: String): Map<String, String> {
-        val json = JSONObject(body)
-        val out = linkedMapOf<String, String>()
-        json.keys().forEach { key ->
-            val value = json.opt(key) ?: return@forEach
-            out[key] = value.toString()
-        }
-        return out
-    }
+    internal fun parseJson(body: String): JSONObject = JSONObject(body)
 }
 
 class DashlinkException(message: String, cause: Throwable? = null) : Exception(message, cause)

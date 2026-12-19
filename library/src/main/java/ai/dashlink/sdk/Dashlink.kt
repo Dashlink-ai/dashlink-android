@@ -36,8 +36,24 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         Thread(r, "dashlink-sdk-miss").apply { isDaemon = true }
     }
 
+    private val linkStore = LinkStore(object : LinkStore.KeyValueStorage {
+        override fun getString(key: String): String? = prefs.getString(key, null)
+        override fun putString(key: String, value: String) {
+            prefs.edit().putString(key, value).apply()
+        }
+        override fun remove(key: String) {
+            prefs.edit().remove(key).apply()
+        }
+    })
+
     @Volatile
     private var hosts: Set<String> = emptySet()
+
+    init {
+        probabilisticMatchingEnabledOverride?.let { overrideValue ->
+            prefs.edit().putBoolean(KEY_PROB_MATCH_ENABLED, overrideValue).apply()
+        }
+    }
 
     private val recovery = DeferredRecovery(
         store = object : DeferredRecovery.FlagStore {
@@ -61,6 +77,9 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
      * If [intent] already carries a Dashlink https URL, that wins and deferred
      * recovery is skipped. Null [PendingDynamicLink] means nothing to navigate.
      *
+     * Every non-null resolved link is persisted locally for [getFirstLink] and
+     * [getLatestLink].
+     *
      * On the first open after install, if the Install Referrer holds no
      * Dashlink short URL, the SDK sends exactly one `deferred_miss` report
      * (`POST https://<first Dynamic Link host, else dshl.in>/_dl/deferred-miss`
@@ -80,8 +99,46 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         return task
     }
 
-    private fun resolve(intent: Intent?): PendingDynamicLink? =
-        recovery.resolve(intent?.data?.toString(), hosts)
+    /**
+     * Return the first non-null [PendingDynamicLink] resolved on this install,
+     * persisted locally across app restarts, or null if none has been resolved
+     * (or since [clearStoredLinks]).
+     */
+    fun getFirstLink(): PendingDynamicLink? = linkStore.getFirstLink()
+
+    /**
+     * Return the most recent non-null [PendingDynamicLink] resolved on this
+     * install, persisted locally across app restarts, or null if none has been
+     * resolved (or since [clearStoredLinks]).
+     */
+    fun getLatestLink(): PendingDynamicLink? = linkStore.getLatestLink()
+
+    /**
+     * Clear the locally persisted first and latest resolved links.
+     *
+     * Both [getFirstLink] and [getLatestLink] return null after this call;
+     * a subsequent non-null resolve repopulates both first and latest.
+     */
+    fun clearStoredLinks() {
+        linkStore.clear()
+    }
+
+    /**
+     * Whether probabilistic matching signals (`Accept-Language` and
+     * `X-DL-Install-Age` on the first-open deterministic resolve) are enabled.
+     * Defaults to `true` on Android and is persisted locally.
+     */
+    fun isProbabilisticMatchingEnabled(): Boolean {
+        return probabilisticMatchingEnabledOverride ?: prefs.getBoolean(KEY_PROB_MATCH_ENABLED, true)
+    }
+
+    private fun resolve(intent: Intent?): PendingDynamicLink? {
+        val pending = recovery.resolve(intent?.data?.toString(), hosts)
+        if (pending != null) {
+            linkStore.record(pending)
+        }
+        return pending
+    }
 
     /** Fire-and-forget: never blocks or fails [getDynamicLink]. */
     private fun reportMiss(reason: String) {
@@ -110,11 +167,21 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             sdkVersion = BuildConfig.SDK_VERSION,
             firstOpen = firstOpen,
         )
+        val extraHeaders = FirstOpenSignals.buildHeadersForAndroid(
+            context = appContext,
+            firstOpen = firstOpen,
+            clickId = clickId,
+            probabilisticMatchingEnabled = isProbabilisticMatchingEnabled(),
+        )
         val lastError: Exception? = null
         repeat(2) { attempt ->
             try {
-                val fields = ResolveClient.fetch(request, apiKey)
-                return PendingDynamicLink.fromJson(fields, shortUrl = uri.toString())
+                val json = ResolveClient.fetch(request, apiKey, extraHeaders)
+                return PendingDynamicLink.fromJsonObject(
+                    json = json,
+                    shortUrl = uri.toString(),
+                    isFirstOpen = firstOpen,
+                )
             } catch (e: Exception) {
                 if (attempt == 1) throw e
             }
@@ -126,6 +193,10 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         prefs.edit().putBoolean(KEY_DEFERRED_CONSUMED, true).apply()
     }
 
+    private fun persistProbabilisticMatchingEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_PROB_MATCH_ENABLED, enabled).apply()
+    }
+
     companion object {
         /** Published SDK version (from [BuildConfig.SDK_VERSION]). */
         @JvmStatic
@@ -135,9 +206,13 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         private const val PREFS = "ai.dashlink.sdk"
         private const val KEY_DEFERRED_CONSUMED = "deferred_consumed"
         private const val KEY_API_KEY = "api_key"
+        private const val KEY_PROB_MATCH_ENABLED = "prob_match_enabled"
 
         @Volatile
         private var instance: Dashlink? = null
+
+        @Volatile
+        private var probabilisticMatchingEnabledOverride: Boolean? = null
 
         /**
          * Persist a Dynamic Link API key (`dlk_sdk_…`) before [getInstance]
@@ -171,9 +246,37 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             }
         }
 
+        /**
+         * Enable or disable probabilistic matching signals on Android.
+         *
+         * Defaults to `true` and is persisted locally. Call before the first
+         * [getDynamicLink] so the first-open resolve omits `Accept-Language`
+         * and `X-DL-Install-Age` when set to `false`.
+         */
+        @JvmStatic
+        fun setProbabilisticMatchingEnabled(enabled: Boolean) {
+            probabilisticMatchingEnabledOverride = enabled
+            instance?.persistProbabilisticMatchingEnabled(enabled)
+        }
+
+        /**
+         * Overload accepting [Context] to persist the setting immediately even
+         * before [configure] or [getInstance] is called.
+         */
+        @JvmStatic
+        fun setProbabilisticMatchingEnabled(context: Context, enabled: Boolean) {
+            probabilisticMatchingEnabledOverride = enabled
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_PROB_MATCH_ENABLED, enabled)
+                .apply()
+        }
+
         /** Exposed for tests. */
         internal fun resetForTests() {
             instance = null
+            probabilisticMatchingEnabledOverride = null
         }
     }
 }
