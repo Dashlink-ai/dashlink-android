@@ -221,7 +221,8 @@ internal object CreateLinkClient {
         )
     }
 
-    private fun backoffMs(attempt: Int): Long = if (attempt <= 1) 500L else 1_500L
+    /** AC-G4-12 backoff: 1 s before the first retry, 3 s before the second. */
+    private fun backoffMs(attempt: Int): Long = if (attempt <= 1) 1_000L else 3_000L
 
     private fun safeEndpoint(endpoint: String): String =
         try {

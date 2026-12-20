@@ -340,7 +340,19 @@ class CreateLinkTest {
         assertEquals(3, requests.size)
         val keys = requests.map { it.headers["idempotency-key"] }.toSet()
         assertEquals(1, keys.size)
-        assertEquals(2, sleeps.size)
+        assertEquals(listOf(1_000L, 3_000L), sleeps.toList())
+    }
+
+    @Test
+    fun singleRetryBefore5xxRecoveryWaitsOneSecond() {
+        replies.add(TinyHttpServer.Reply(503, errorBody("internal_error")))
+        replies.add(TinyHttpServer.Reply(200, okBody))
+        val (link, error) = call()
+        assertNull(error)
+        assertNotNull(link)
+        assertEquals(2, requests.size)
+        assertEquals(1, requests.map { it.headers["idempotency-key"] }.toSet().size)
+        assertEquals(listOf(1_000L), sleeps.toList())
     }
 
     @Test
@@ -372,7 +384,7 @@ class CreateLinkTest {
         val e = error as DashlinkCreateLinkException
         assertEquals("network", e.code)
         assertNull(e.statusCode)
-        assertEquals(2, sleeps.size)
+        assertEquals(listOf(1_000L, 3_000L), sleeps.toList())
     }
 
     @Test
@@ -381,7 +393,7 @@ class CreateLinkTest {
         val (_, error) = call()
         assertEquals("network", (error as DashlinkCreateLinkException).code)
         assertEquals(3, requests.size)
-        assertEquals(2, sleeps.size)
+        assertEquals(listOf(1_000L, 3_000L), sleeps.toList())
         assertEquals(1, requests.map { it.headers["idempotency-key"] }.toSet().size)
     }
 
