@@ -10,7 +10,7 @@ On **first open after install** the SDK:
 
 1. Calls [Play Install Referrer](https://developer.android.com/google/play/installreferrer) once.
 2. Decodes that URL.
-3. JSON-resolves `GET {short}?format=json&platform=android&deferred=1&match=referrer&click_id=…&sdk=android&sdk_version=1.0.3&first_open=1` with `X-API-Key: dlk_sdk_…`. A 401 means the key is missing, not a Dynamic Link key, revoked, or bound to another organization — no `deferred_open` is published.
+3. JSON-resolves `GET {short}?format=json&platform=android&deferred=1&match=referrer&click_id=…&sdk=android&sdk_version=1.1.0&first_open=1` with `X-API-Key: dlk_sdk_…`. A 401 means the key is missing, not a Dynamic Link key, revoked, or bound to another organization — no `deferred_open` is published.
 4. Returns `PendingDynamicLink` (`appUrl`, UTMs, `isDeferred=true`, `clickId`).
 5. Marks deferred **consumed** in SharedPreferences so a later launch does not re-fire.
 
@@ -21,7 +21,7 @@ If `intent.data` is already a Dashlink URL (installed tap), that wins and referr
 If the Install Referrer holds no Dashlink short URL (no referrer, an organic Play referrer, a foreign URL, or a URL that is not this app’s Dynamic Link host), that first open is a **miss**. The SDK marks deferred consumed, returns `null`, and sends exactly one miss report so the dashboard can count it as `deferred_miss`:
 
 ```
-POST https://{first Dynamic Link host, else dshl.in}/_dl/deferred-miss?platform=android&reason=no_referrer&sdk=android&sdk_version=1.0.3
+POST https://{first Dynamic Link host, else dshl.in}/_dl/deferred-miss?platform=android&reason=no_referrer&sdk=android&sdk_version=1.1.0
 X-API-Key: dlk_sdk_…
 ```
 

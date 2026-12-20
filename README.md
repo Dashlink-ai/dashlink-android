@@ -54,7 +54,7 @@ maven { url = uri("https://jitpack.io") }
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("com.github.Dashlink-ai:dashlink-android:1.0.3")
+    implementation("com.github.Dashlink-ai:dashlink-android:1.1.0")
 }
 ```
 
@@ -66,7 +66,7 @@ When published:
 
 ```kotlin
 dependencies {
-    implementation("ai.dashlink:dashlink-android:1.0.3")
+    implementation("ai.dashlink:dashlink-android:1.1.0")
 }
 ```
 
