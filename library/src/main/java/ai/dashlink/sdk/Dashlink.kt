@@ -36,6 +36,10 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         Thread(r, "dashlink-sdk-miss").apply { isDaemon = true }
     }
 
+    private val validateIo = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "dashlink-sdk-validate").apply { isDaemon = true }
+    }
+
     private val linkStore = LinkStore(object : LinkStore.KeyValueStorage {
         override fun getString(key: String): String? = prefs.getString(key, null)
         override fun putString(key: String, value: String) {
@@ -66,7 +70,9 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
     )
 
     fun setDynamicLinkHosts(hosts: Collection<String>): Dashlink {
-        this.hosts = hosts.map { it.lowercase() }.toSet()
+        val normalized = hosts.map { it.lowercase() }.toSet()
+        this.hosts = normalized
+        DashlinkLogger.info("hosts set: count=${normalized.size} hosts=${normalized.sorted().joinToString(",")}")
         return this
     }
 
@@ -94,6 +100,37 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
                 task.complete(resolve(intent))
             } catch (e: Exception) {
                 task.fail(if (e is DashlinkException) e else DashlinkException(e.message ?: "resolve failed", e))
+            }
+        }
+        return task
+    }
+
+    /**
+     * Validate this app's Dashlink integration (API key, hosts, manifest intent-filters,
+     * App Links domain verification on API 31+, `assetlinks.json` package and signing
+     * certificate SHA-256, `/_dl/validate` server key and feature flags, and network
+     * reachability).
+     *
+     * Debug-only diagnostic aid: never publishes `app_open` or `deferred_open` analytics.
+     * Checks run in parallel with a 5 s per-check timeout and <= 10 s total timeout.
+     */
+    fun validateIntegration(): DashlinkTask<ValidationReport> {
+        val task = DashlinkTask<ValidationReport>()
+        val hostsSnapshot = hosts
+        val keySnapshot = apiKey
+        validateIo.execute {
+            try {
+                DashlinkLogger.info("validateIntegration: start hosts=${hostsSnapshot.size}")
+                val validator = validatorFactory(appContext)
+                val report = validator.validate(keySnapshot, hostsSnapshot)
+                DashlinkLogger.info(
+                    "validateIntegration: finish passed=${report.passed} checks=" +
+                        report.checks.joinToString(",") { "${it.id}=${it.status}" },
+                )
+                task.complete(report)
+            } catch (e: Exception) {
+                DashlinkLogger.error("validateIntegration: failed error=${e.message}")
+                task.fail(if (e is DashlinkException) e else DashlinkException(e.message ?: "validation failed", e))
             }
         }
         return task
@@ -173,17 +210,31 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             clickId = clickId,
             probabilisticMatchingEnabled = isProbabilisticMatchingEnabled(),
         )
+        DashlinkLogger.debug(
+            "resolve start: url=${DashlinkLogger.sanitizeUrl(uri)} match=$match deferred=$deferred firstOpen=$firstOpen",
+        )
         val lastError: Exception? = null
         repeat(2) { attempt ->
             try {
-                val json = ResolveClient.fetch(request, apiKey, extraHeaders)
-                return PendingDynamicLink.fromJsonObject(
-                    json = json,
+                val response = ResolveClient.fetchWithStatus(request, apiKey, extraHeaders)
+                val pending = PendingDynamicLink.fromJsonObject(
+                    json = response.body,
                     shortUrl = uri.toString(),
                     isFirstOpen = firstOpen,
                 )
+                DashlinkLogger.info(
+                    "resolve finish: status=${response.statusCode} outcome=${pending.outcome} " +
+                        "match_type=${pending.matchType} click_id=${pending.clickId}",
+                )
+                return pending
             } catch (e: Exception) {
-                if (attempt == 1) throw e
+                val status = (e as? DashlinkHttpException)?.statusCode?.toString() ?: "network_error"
+                if (attempt == 0) {
+                    DashlinkLogger.info("resolve retry: attempt=1 status=$status error=${e.message}")
+                } else {
+                    DashlinkLogger.error("resolve finish: status=$status error=${e.message}")
+                    throw e
+                }
             }
         }
         throw lastError ?: DashlinkException("JSON resolve failed")
@@ -214,6 +265,33 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         @Volatile
         private var probabilisticMatchingEnabledOverride: Boolean? = null
 
+        @Volatile
+        internal var validatorFactory: (Context) -> IntegrationValidator = { ctx ->
+            IntegrationValidator(IntegrationValidator.AndroidEnvironment(ctx))
+        }
+
+        /**
+         * Enable or adjust SDK diagnostic logging.
+         *
+         * Off ([LogLevel.NONE]) by default. When enabled, logs are written to Android Logcat
+         * under tag `Dashlink` and forwarded to any handler registered via [setLogHandler].
+         * API keys are always masked.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun enableLogging(level: LogLevel = LogLevel.DEBUG) {
+            DashlinkLogger.level = level
+        }
+
+        /**
+         * Register (or clear with `null`) an optional callback that receives Dashlink log lines
+         * whenever logging is enabled. Exceptions thrown by [handler] are swallowed.
+         */
+        @JvmStatic
+        fun setLogHandler(handler: ((LogLevel, String) -> Unit)?) {
+            DashlinkLogger.handler = handler
+        }
+
         /**
          * Persist a Dynamic Link API key (`dlk_sdk_…`) before [getInstance]
          * or [getDynamicLink]. REST keys (`dlk_live_`) are rejected.
@@ -229,6 +307,7 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             synchronized(this) {
                 instance = Dashlink(context, key)
             }
+            DashlinkLogger.info("configure: key=${DashlinkLogger.maskApiKey(key)}")
         }
 
         @JvmStatic
@@ -284,6 +363,10 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         internal fun resetForTests() {
             instance = null
             probabilisticMatchingEnabledOverride = null
+            DashlinkLogger.reset()
+            validatorFactory = { ctx ->
+                IntegrationValidator(IntegrationValidator.AndroidEnvironment(ctx))
+            }
         }
     }
 }

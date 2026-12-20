@@ -23,18 +23,22 @@ internal class DeferredRecovery(
     fun resolve(intentData: String?, hosts: Set<String>): PendingDynamicLink? {
         val incoming = intentData?.let { LinkParser.parseUri(it) }
         if (incoming != null && LinkParser.isDynamicLink(incoming, hosts)) {
+            DashlinkLogger.debug("deferred path: direct (skipping deferred recovery)")
             return resolveRemote(incoming, false, "direct", false)
         }
 
         if (store.isConsumed()) {
+            DashlinkLogger.debug("deferred path: none (already consumed)")
             return null
         }
 
         val referrer = readReferrer()
         val fromReferrer = LinkParser.referrerToUri(referrer)
         if (fromReferrer != null && LinkParser.isDynamicLink(fromReferrer, hosts)) {
+            DashlinkLogger.info("deferred path: referrer")
             val pending = resolveRemote(fromReferrer, true, "referrer", true)
             store.markConsumed()
+            DashlinkLogger.debug("consume decision: marked consumed after referrer resolve")
             return pending
         }
 
@@ -42,8 +46,11 @@ internal class DeferredRecovery(
         // an organic Play referrer, or a foreign URL). Mark consumed so this
         // never re-fires, then report one deferred_miss unless the app was
         // opened by a link.
+        DashlinkLogger.info("deferred path: none (no Dashlink referrer)")
         store.markConsumed()
+        DashlinkLogger.debug("consume decision: marked consumed (no referrer)")
         if (intentData.isNullOrBlank()) {
+            DashlinkLogger.debug("deferred miss: reporting reason=$REASON_NO_REFERRER")
             reportMiss(REASON_NO_REFERRER)
         }
         return null

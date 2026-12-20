@@ -15,12 +15,28 @@ internal fun normalizeSdkApiKey(apiKey: String): String {
     return trimmed
 }
 
+internal data class ResolveResponse(
+    val statusCode: Int,
+    val body: JSONObject,
+)
+
+internal class DashlinkHttpException(
+    val statusCode: Int,
+    message: String,
+) : DashlinkException(message)
+
 internal object ResolveClient {
     fun fetch(
         uri: URI,
         apiKey: String,
         extraHeaders: Map<String, String> = emptyMap(),
-    ): JSONObject {
+    ): JSONObject = fetchWithStatus(uri, apiKey, extraHeaders).body
+
+    fun fetchWithStatus(
+        uri: URI,
+        apiKey: String,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): ResolveResponse {
         val url = uri.toURL()
         val conn = (url.openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
@@ -41,9 +57,9 @@ internal object ResolveClient {
                 BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8)).readText()
             }.orEmpty()
             if (code !in 200..299) {
-                throw DashlinkException("JSON resolve failed HTTP $code: ${body.take(200)}")
+                throw DashlinkHttpException(code, "JSON resolve failed HTTP $code: ${body.take(200)}")
             }
-            return parseJson(body)
+            return ResolveResponse(code, parseJson(body))
         } finally {
             conn.disconnect()
         }
@@ -52,4 +68,4 @@ internal object ResolveClient {
     internal fun parseJson(body: String): JSONObject = JSONObject(body)
 }
 
-class DashlinkException(message: String, cause: Throwable? = null) : Exception(message, cause)
+open class DashlinkException(message: String, cause: Throwable? = null) : Exception(message, cause)
