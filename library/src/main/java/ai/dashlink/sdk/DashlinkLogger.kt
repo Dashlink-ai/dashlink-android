@@ -2,6 +2,10 @@ package ai.dashlink.sdk
 
 import android.util.Log
 import java.net.URI
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * Verbosity level for Dashlink SDK diagnostic logging.
@@ -27,6 +31,13 @@ internal object DashlinkLogger {
 
     @Volatile
     internal var platformLogger: (LogLevel, String, String) -> Unit = ::logToAndroid
+
+    @Volatile
+    private var handlerExecutor: ExecutorService = newHandlerExecutor()
+
+    private fun newHandlerExecutor(): ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "dashlink-log-handler").apply { isDaemon = true }
+    }
 
     /**
      * Mask a Dashlink SDK API key so the full secret is never written to logs.
@@ -77,10 +88,26 @@ internal object DashlinkLogger {
         val currentHandler = handler
         if (currentHandler != null) {
             try {
-                currentHandler(eventLevel, message)
+                handlerExecutor.execute {
+                    try {
+                        currentHandler(eventLevel, message)
+                    } catch (_: Throwable) {
+                        // Swallow user logHandler exceptions so they never crash the SDK (AC-G3-7).
+                    }
+                }
             } catch (_: Throwable) {
-                // Swallow user logHandler exceptions so they never crash the SDK (AC-G3-7).
+                // Never let executor rejection crash the SDK.
             }
+        }
+    }
+
+    internal fun flushHandlerForTests(timeoutMs: Long = 2_000L): Boolean {
+        val latch = CountDownLatch(1)
+        return try {
+            handlerExecutor.execute { latch.countDown() }
+            latch.await(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (_: Throwable) {
+            false
         }
     }
 
@@ -88,6 +115,9 @@ internal object DashlinkLogger {
         level = LogLevel.NONE
         handler = null
         platformLogger = ::logToAndroid
+        val previous = handlerExecutor
+        handlerExecutor = newHandlerExecutor()
+        previous.shutdownNow()
     }
 
     private fun logToAndroid(eventLevel: LogLevel, tag: String, message: String) {

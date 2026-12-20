@@ -61,6 +61,7 @@ class DashlinkDiagnosticsRobolectricTest {
         Dashlink.configure(context, fullSecretKey)
         Dashlink.getInstance(context).setDynamicLinkHosts(listOf("brand.dshl.in"))
 
+        assertTrue(DashlinkLogger.flushHandlerForTests())
         val logcat = ShadowLog.getLogsForTag("Dashlink")
         assertEquals(2, logcat.size)
         assertEquals(2, captured.size)

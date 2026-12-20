@@ -85,7 +85,7 @@ internal class IntegrationValidator(
             val intentFuture = executor.submit(Callable { checkManifestIntentFilter(normalizedHosts) })
             val domainFuture = executor.submit(Callable { checkDomainVerified(normalizedHosts) })
             val assocFuture = executor.submit(Callable { checkAssociationFile(normalizedHosts) })
-            val serverFuture = executor.submit(Callable { checkServer(apiKey, normalizedHosts) })
+            val serverFuture = executor.submit(Callable { checkServer(apiKey, keyCheck.status == CheckStatus.PASS, normalizedHosts) })
             val networkFuture = executor.submit(Callable { checkNetwork(normalizedHosts) })
 
             val intentCheck = awaitFuture(
@@ -392,7 +392,25 @@ internal class IntegrationValidator(
         )
     }
 
-    private fun checkServer(apiKey: String?, hosts: List<String>): ServerValidationOutcome {
+    private fun checkServer(apiKey: String?, keyPresentValid: Boolean, hosts: List<String>): ServerValidationOutcome {
+        if (!keyPresentValid) {
+            return ServerValidationOutcome(
+                keyCheck = ValidationCheck(
+                    id = ID_SERVER_KEY,
+                    status = CheckStatus.INFO,
+                    message = "not run — fix key.present",
+                    fix = "Configure a valid dlk_sdk_ API key first, then re-run validateIntegration().",
+                ),
+                featuresCheck = ValidationCheck(
+                    id = ID_SERVER_FEATURES,
+                    status = CheckStatus.INFO,
+                    message = "not run — fix key.present",
+                    fix = "Configure a valid dlk_sdk_ API key first, then re-run validateIntegration().",
+                ),
+                serverCreateEnabled = false,
+                serverProbabilisticEnabled = false,
+            )
+        }
         val probeHosts = if (hosts.isNotEmpty()) hosts else listOf(MissReporter.DEFAULT_HOST)
         val hasConfiguredHosts = hosts.isNotEmpty()
         val key = apiKey?.trim().orEmpty()

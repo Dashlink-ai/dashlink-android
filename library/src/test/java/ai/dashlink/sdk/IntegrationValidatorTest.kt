@@ -139,21 +139,26 @@ class IntegrationValidatorTest {
     }
 
     @Test
-    fun wrongPrefixKeyFailsKeyPresentOnly() {
-        val http = FakeHttpClient(onGet = { url, _ ->
-            if (url.endsWith("/.well-known/assetlinks.json")) {
-                IntegrationValidator.HttpResult.Response(200, "application/json", validAssetLinksJson())
-            } else {
-                IntegrationValidator.HttpResult.Response(200, "application/json", validValidateJson())
-            }
-        })
-        val report = IntegrationValidator(FakeEnvironment(), http).validate("dlk_live_wrongprefix", setOf(testHost))
+    fun wrongPrefixAndMissingKeyFailKeyPresentOnlyAndSkipServerValidate() {
+        for (badKey in listOf<String?>(null, "", "dlk_live_wrongprefix")) {
+            val http = FakeHttpClient(onGet = { url, _ ->
+                if (url.endsWith("/.well-known/assetlinks.json")) {
+                    IntegrationValidator.HttpResult.Response(200, "application/json", validAssetLinksJson())
+                } else {
+                    error("/_dl/validate must not be called when key.present fails: $url")
+                }
+            })
+            val report = IntegrationValidator(FakeEnvironment(), http).validate(badKey, setOf(testHost))
 
-        assertFalse(report.passed)
-        assertEquals(CheckStatus.FAIL, checkById(report, "key.present").status)
-        assertEquals(CheckStatus.PASS, checkById(report, "hosts.set").status)
-        assertEquals(CheckStatus.PASS, checkById(report, "manifest.intentFilter").status)
-        assertFixInvariants(report)
+            assertFalse(report.passed)
+            assertEquals(CheckStatus.FAIL, checkById(report, "key.present").status)
+            assertEquals(CheckStatus.INFO, checkById(report, "server.key").status)
+            assertTrue(checkById(report, "server.key").status != CheckStatus.FAIL)
+            assertEquals(CheckStatus.INFO, checkById(report, "server.features").status)
+            assertEquals(listOf("key.present"), report.checks.filter { it.status == CheckStatus.FAIL }.map { it.id })
+            assertTrue(http.requestedUrls.none { it.contains("/_dl/validate") })
+            assertFixInvariants(report)
+        }
     }
 
     @Test
