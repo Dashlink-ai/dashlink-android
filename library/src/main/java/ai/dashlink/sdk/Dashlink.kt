@@ -40,6 +40,10 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         Thread(r, "dashlink-sdk-validate").apply { isDaemon = true }
     }
 
+    private val createIo = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "dashlink-sdk-create").apply { isDaemon = true }
+    }
+
     private val linkStore = LinkStore(object : LinkStore.KeyValueStorage {
         override fun getString(key: String): String? = prefs.getString(key, null)
         override fun putString(key: String, value: String) {
@@ -169,6 +173,47 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         return probabilisticMatchingEnabledOverride ?: prefs.getBoolean(KEY_PROB_MATCH_ENABLED, true)
     }
 
+    /**
+     * Create a Dynamic Link from inside the app (Phase 2 G4) using the configured
+     * `dlk_sdk_` key. The key must be create-enabled in the Dashlink dashboard.
+     *
+     * Sends `POST {apiBaseUrl}/api/v1/sdk/create_link` with `X-API-Key` and a
+     * SDK-generated `Idempotency-Key` (one per call, reused on the at most 2 retries
+     * of transient network / 5xx failures). Fails with [DashlinkCreateLinkException]
+     * carrying the server `error.code` (e.g. `unauthorized`, `scope_missing`,
+     * `sdk_create_disabled`, `key_owner_invalid`, `subscription_required`,
+     * `quota_exceeded`, `allow_list_empty`, `domain_not_allowed`, `rate_limited` with
+     * [DashlinkCreateLinkException.retryAfterSeconds]) or `network` when offline.
+     */
+    fun createLink(options: CreateLinkOptions): DashlinkTask<CreatedLink> {
+        val task = DashlinkTask<CreatedLink>()
+        val keySnapshot = apiKey
+        createIo.execute {
+            try {
+                if (!keySnapshot.trim().startsWith("dlk_sdk_")) {
+                    throw DashlinkCreateLinkException(
+                        DashlinkCreateLinkException.CODE_NOT_CONFIGURED,
+                        "createLink requires a configured Dynamic Link SDK key (prefix dlk_sdk_)",
+                    )
+                }
+                task.complete(CreateLinkClient.create(keySnapshot, options))
+            } catch (e: Exception) {
+                if (e !is DashlinkCreateLinkException) {
+                    DashlinkLogger.error("createLink finish: status=error error=${e.javaClass.simpleName}")
+                }
+                task.fail(
+                    if (e is DashlinkException) e
+                    else DashlinkCreateLinkException(
+                        DashlinkCreateLinkException.CODE_NETWORK,
+                        "createLink failed (${e.javaClass.simpleName})",
+                        cause = e,
+                    ),
+                )
+            }
+        }
+        return task
+    }
+
     private fun resolve(intent: Intent?): PendingDynamicLink? {
         val pending = recovery.resolve(intent?.data?.toString(), hosts)
         if (pending != null) {
@@ -230,9 +275,9 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             } catch (e: Exception) {
                 val status = (e as? DashlinkHttpException)?.statusCode?.toString() ?: "network_error"
                 if (attempt == 0) {
-                    DashlinkLogger.info("resolve retry: attempt=1 status=$status error=${e.message}")
+                    DashlinkLogger.info("resolve retry: attempt=1 status=$status error=${e.javaClass.simpleName}")
                 } else {
-                    DashlinkLogger.error("resolve finish: status=$status error=${e.message}")
+                    DashlinkLogger.error("resolve finish: status=$status error=${e.javaClass.simpleName}")
                     throw e
                 }
             }
@@ -290,6 +335,15 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
         @JvmStatic
         fun setLogHandler(handler: ((LogLevel, String) -> Unit)?) {
             DashlinkLogger.handler = handler
+        }
+
+        /**
+         * Override the SDK API base URL used by [createLink]. Defaults to
+         * `https://api.dashlink.ai`. Testing/staging only (e.g. `https://stagingapi.dashlink.ai`).
+         */
+        @JvmStatic
+        fun setApiBaseUrl(url: String) {
+            CreateLinkClient.updateApiBaseUrl(url)
         }
 
         /**
@@ -364,6 +418,7 @@ class Dashlink private constructor(context: Context, private val apiKey: String)
             instance = null
             probabilisticMatchingEnabledOverride = null
             DashlinkLogger.reset()
+            CreateLinkClient.resetForTests()
             validatorFactory = { ctx ->
                 IntegrationValidator(IntegrationValidator.AndroidEnvironment(ctx))
             }

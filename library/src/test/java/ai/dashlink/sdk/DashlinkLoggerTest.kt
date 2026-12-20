@@ -78,7 +78,7 @@ class DashlinkLoggerTest {
     fun maskApiKeyNeverExposesFullKeyAndRedactsMalformedValues() {
         val secret = "dlk_sdk_9f8e7d6c5b4a3210"
         val masked = DashlinkLogger.maskApiKey(secret)
-        assertEquals("dlk_sdk_9f8e...", masked)
+        assertEquals("dlk_sdk_9f8e***", masked)
         assertFalse(masked.contains(secret))
 
         assertEquals("<redacted>", DashlinkLogger.maskApiKey("dlk_live_9f8e7d6c5b4a"))

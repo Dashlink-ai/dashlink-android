@@ -65,7 +65,7 @@ class DashlinkDiagnosticsRobolectricTest {
         val logcat = ShadowLog.getLogsForTag("Dashlink")
         assertEquals(2, logcat.size)
         assertEquals(2, captured.size)
-        assertTrue(captured[0].second.contains("configure: key=dlk_sdk_robo..."))
+        assertTrue(captured[0].second.contains("configure: key=dlk_sdk_robo***"))
         assertTrue(captured[1].second.contains("hosts set: count=1 hosts=brand.dshl.in"))
         assertFalse(logcat.any { it.msg.contains(fullSecretKey) })
         assertFalse(captured.any { it.second.contains(fullSecretKey) })
