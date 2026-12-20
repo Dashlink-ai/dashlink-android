@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.2.0
+
+- Diagnostics (G3): opt-in logging via `Dashlink.enableLogging(level)` and `Dashlink.setLogHandler(handler)` (default off, Logcat tag `Dashlink`), with API keys masked and query data stripped from logged URLs.
+- Integration check (G3): `Dashlink.validateIntegration()` returns a `ValidationReport` covering the API key, hosts, manifest App Links filters, domain verification, `assetlinks.json`, the server key and features, and network reachability, without publishing analytics events.
+- In-app link creation (G4): `Dashlink.createLink(CreateLinkOptions)` returns a `DashlinkTask<CreatedLink>`, with `DashlinkCreateLinkException` carrying a machine-readable `code` and `retryAfterSeconds` for rate limits. `CreateLinkOptions.destinationUrl` is optional and falls back to the template default when omitted.
+- `Dashlink.setApiBaseUrl(url)` overrides the API base URL (default `https://api.dashlink.ai`) for staging and testing.
+
 ## 1.1.0
 
 - Structured JSON resolve fields on `PendingDynamicLink`: `deepLinkValue`, `deepLinkData` (`Map<String, String>`), `rawPayload`, `shortUrl`, and `backHalf`, while preserving the 11-parameter `1.0.x` constructor for binary compatibility.
