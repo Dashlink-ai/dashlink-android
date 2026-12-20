@@ -220,6 +220,39 @@ class CreateLinkTest {
         assertTrue(minimal.has("destination_url"))
     }
 
+    @Test
+    fun omitsDestinationUrlWhenOmittedWithTemplateId() {
+        val options = CreateLinkOptions(templateId = "dlt_123")
+        assertNull(options.destinationUrl)
+        val json = JSONObject(CreateLinkClient.serializeRequest(options))
+        assertFalse(json.has("destination_url"))
+        assertEquals("dlt_123", json.getString("template_id"))
+        assertEquals(1, json.length())
+    }
+
+    @Test
+    fun omitsDestinationUrlWhenExplicitlyNullWithTemplateId() {
+        val options = CreateLinkOptions(destinationUrl = null, templateId = "dlt_123")
+        assertNull(options.destinationUrl)
+        val json = JSONObject(CreateLinkClient.serializeRequest(options))
+        assertFalse(json.has("destination_url"))
+        assertEquals("dlt_123", json.getString("template_id"))
+        assertEquals(1, json.length())
+    }
+
+    @Test
+    fun omitsBlankOrWhitespaceDestinationUrlAndKeepsNonBlankValues() {
+        for (blank in listOf("", "   ")) {
+            val json = JSONObject(CreateLinkClient.serializeRequest(CreateLinkOptions(blank, templateId = "dlt_123")))
+            assertFalse(json.has("destination_url"))
+        }
+        // Non-blank values are sent as-is (even if invalid); the server rejects them with invalid_destination.
+        val explicit = JSONObject(CreateLinkClient.serializeRequest(CreateLinkOptions("https://example.com/p/42")))
+        assertEquals("https://example.com/p/42", explicit.getString("destination_url"))
+        val invalid = JSONObject(CreateLinkClient.serializeRequest(CreateLinkOptions("not a url")))
+        assertEquals("not a url", invalid.getString("destination_url"))
+    }
+
     // ---- Request wiring ----
 
     @Test

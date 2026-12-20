@@ -17,11 +17,11 @@ import java.util.UUID
  * fallback come from a Dynamic Link Template: [templateId] if given, otherwise the
  * organization's default template. The request cannot choose a domain.
  *
- * @property destinationUrl https destination (web fallback). When blank, the template's
- *   `destination_url` is used as the default.
+ * @property destinationUrl https destination (web fallback). When omitted, `null` or blank, the
+ *   template's `destination_url` is used as the default.
  */
 data class CreateLinkOptions(
-    val destinationUrl: String,
+    val destinationUrl: String? = null,
     val templateId: String? = null,
     val deepLinkValue: String? = null,
     val params: Map<String, String> = emptyMap(),
@@ -128,7 +128,7 @@ internal object CreateLinkClient {
     /** Serialize [options] to the §6 snake_case JSON request body. Null/blank optional fields are omitted. */
     fun serializeRequest(options: CreateLinkOptions): String {
         val json = JSONObject()
-        options.destinationUrl.trim().takeIf { it.isNotEmpty() }?.let { json.put("destination_url", it) }
+        options.destinationUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { json.put("destination_url", it) }
         putIfPresent(json, "template_id", options.templateId)
         putIfPresent(json, "deep_link_value", options.deepLinkValue)
         if (options.params.isNotEmpty()) {
