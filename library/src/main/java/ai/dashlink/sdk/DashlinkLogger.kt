@@ -43,7 +43,7 @@ internal object DashlinkLogger {
      * Mask a Dashlink SDK API key so the full secret is never written to logs.
      *
      * Valid `dlk_sdk_` keys with more than 4 characters after the prefix are
-     * masked to `dlk_sdk_<first4>...`; malformed or short values become `<redacted>`.
+     * masked to `dlk_sdk_<first4>***`; malformed or short values become `<redacted>`.
      */
     fun maskApiKey(apiKey: String?): String {
         val trimmed = apiKey?.trim().orEmpty()
@@ -54,7 +54,7 @@ internal object DashlinkLogger {
         if (suffix.length <= 4) {
             return "<redacted>"
         }
-        return "$KEY_PREFIX${suffix.substring(0, 4)}..."
+        return "$KEY_PREFIX${suffix.substring(0, 4)}***"
     }
 
     /**
