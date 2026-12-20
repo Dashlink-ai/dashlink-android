@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.1.0
+
+- Structured JSON resolve fields on `PendingDynamicLink`: `deepLinkValue`, `deepLinkData` (`Map<String, String>`), `rawPayload`, `shortUrl`, and `backHalf`, while preserving the 11-parameter `1.0.x` constructor for binary compatibility.
+- Stored link persistence on `Dashlink`: `getInitialLink()`, `getLatestLink()`, `getStoredLinks()`, and `clearStoredLinks()`.
+- First-open resolve headers: sends `Accept-Language` and `X-DL-Install-Age` on first-open deferred resolves.
+
 ## 1.0.3
 
 - Report deferred misses: on the first open after install, when the Install Referrer holds no Dashlink short URL, the SDK sends one `POST https://{first Dynamic Link host, else dshl.in}/_dl/deferred-miss?platform=android&reason=no_referrer&sdk=android&sdk_version=1.0.3` with `X-API-Key` (no body, no `click_id`, no device identifiers) so `deferred_miss` is recorded. Fire-and-forget, at most once per install, never when the app was opened by a link or after a successful recovery. `getDynamicLink` still returns `null`.
