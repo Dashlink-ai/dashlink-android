@@ -123,6 +123,51 @@ Dashlink hosts `assetlinks.json` on the Dynamic Link domain. Your app must still
 
 Reinstall the app after changing intent filters so verification runs again.
 
+## Creating links from your app (`createLink`)
+
+SDK `1.2.0` can create App Dynamic Links from inside your app via `POST /api/v1/sdk/create_link`.
+
+**Prerequisites:**
+- Enable **Allow SDK link creation** (`sdk_create_enabled`, off by default) on your `dlk_sdk_` key in **Settings → API Keys**.
+- Configure an allowed destination host (your organization website or allowed destination domains) and a Dynamic Link Template in **Settings → Dynamic Links**. The template chooses the short domain, store URLs, and platform behavior; requests cannot pick a domain directly.
+
+```kotlin
+val options = CreateLinkOptions(
+    destinationUrl = "https://example.com/product/42", // optional when a template provides a default
+    templateId = "tpl_abc123",                         // optional; uses the org default template
+    deepLinkValue = "product/42",
+    params = mapOf("sku" to "42", "ref" to "share"),
+    utmSource = "app_share",
+    utmMedium = "android",
+    utmCampaign = "referral",
+    dedupeKey = "product-42-share",                    // optional 24 h dedupe
+)
+
+Dashlink.getInstance(this).createLink(options)
+    .addOnSuccessListener { created ->
+        // created.url, created.backHalf, created.domain, created.reused
+    }
+    .addOnFailureListener { error ->
+        if (error is DashlinkCreateLinkException) {
+            when (error.code) {
+                "quota_exceeded" -> { /* HTTP 402: plan Dynamic Link quota exhausted (hard stop) */ }
+                "rate_limited", "daily_cap_exceeded" -> { /* HTTP 429: check error.retryAfterSeconds */ }
+                "scope_missing" -> { /* HTTP 403: sdk_create_enabled is off on this key */ }
+                "sdk_create_disabled" -> { /* HTTP 403: org kill switch is off */ }
+                else -> { /* unauthorized, key_owner_invalid, subscription_required,
+                             invalid_destination, domain_not_allowed, allow_list_empty,
+                             template_not_found, back_half_taken, network */ }
+            }
+        }
+    }
+```
+
+Each call attaches an `Idempotency-Key` header reused across up to 2 automatic retries (1 s, then 3 s) on network errors and 5xx responses. Links created via the SDK count toward the same plan Dynamic Link quota (HTTP `402 quota_exceeded` hard stop) and are subject to per-key rate limits (**Free:** 10/min & 100/day; **Paid:** 30/min & 1,000/day, UTC).
+
+## Diagnostics
+
+Enable opt-in logging (`Dashlink.enableLogging(LogLevel.DEBUG)`, `Dashlink.setLogHandler { level, line -> ... }`) and run `Dashlink.getInstance(this).validateIntegration()` in debug builds to check your API key, hosts, manifest App Links filters, `assetlinks.json`, and server key status without publishing analytics events.
+
 ## What the SDK does
 
 | Scenario | Deep linking | Attribution |
